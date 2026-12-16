@@ -56,15 +56,32 @@ jobs:
             if [ $i -lt 3 ]; then echo "Deneme $i basarisiz, 90 saniye bekleniyor"; sleep 90; fi
           done
           exit 1
+      - name: v7a APK uret
+        env:
+          OZET_KEYSTORE_PASSWORD: ${{ secrets.OZET_KEYSTORE_PASSWORD }}
+          OZET_KEY_ALIAS: ${{ secrets.OZET_KEY_ALIAS }}
+          OZET_KEY_PASSWORD: ${{ secrets.OZET_KEY_PASSWORD }}
+        run: |
+          # Once genel ciktilari sakla, v7a derlemesi ustlerine yazmasin
+          mkdir -p cikti/genel cikti/v7a
+          cp -r "$DIR/app/build/outputs/." cikti/genel/
+          printf '\nandroid { defaultConfig { ndk { abiFilters.add("armeabi-v7a") } } }\n' >> "$DIR/app/build.gradle.kts"
+          cd "$DIR"
+          gradle assembleDebug assembleRelease --stacktrace
+          cp app/build/outputs/apk/*/*.apk "$GITHUB_WORKSPACE/cikti/v7a/"
       - uses: actions/upload-artifact@v4
         with:
           name: ozet-debug-apk
-          path: acilan/**/build/outputs/apk/debug/*.apk
+          path: cikti/genel/apk/debug/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: ozet-release-apk
-          path: acilan/**/build/outputs/apk/release/*.apk
+          path: cikti/genel/apk/release/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: ozet-release-aab
-          path: acilan/**/build/outputs/bundle/release/*.aab
+          path: cikti/genel/bundle/release/*.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ozet-v7a-apk
+          path: cikti/v7a/*.apk
