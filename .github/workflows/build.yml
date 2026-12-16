@@ -30,6 +30,8 @@ jobs:
             exit 1
           fi
           echo "DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+          # Maven Central 429 verirse diye once Google'daki aynasi denenir
+          sed -i 's|mavenCentral()|maven(url = "https://maven-central.storage-download.googleapis.com/maven2/"); mavenCentral()|' "$SETTINGS"
       - name: Lisanslari kabul et
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - name: Keystore'u hazirla (Secrets varsa)
@@ -47,7 +49,13 @@ jobs:
           OZET_KEYSTORE_PASSWORD: ${{ secrets.OZET_KEYSTORE_PASSWORD }}
           OZET_KEY_ALIAS: ${{ secrets.OZET_KEY_ALIAS }}
           OZET_KEY_PASSWORD: ${{ secrets.OZET_KEY_PASSWORD }}
-        run: cd "$DIR" && gradle assembleDebug assembleRelease bundleRelease --stacktrace
+        run: |
+          cd "$DIR"
+          for i in 1 2 3; do
+            gradle assembleDebug assembleRelease bundleRelease --stacktrace && exit 0
+            if [ $i -lt 3 ]; then echo "Deneme $i basarisiz, 90 saniye bekleniyor"; sleep 90; fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: ozet-debug-apk
